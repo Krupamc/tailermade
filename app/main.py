@@ -13,6 +13,9 @@ import database as db
 import model as m
 import config as cfg
 
+# fastapi dev --host 0.0.0.0  --port 8002 app/main.py
+# Start server: uvicorn main:app --reload
+
 # on boot
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -30,3 +33,7 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 # Pass into all templates
 def template_context(request: Request):
     return {"system_name": cfg.system_name}
+
+@app.get("/")
+def root(request: Request):
+    return {"ok": True}
