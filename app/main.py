@@ -39,6 +39,41 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 def template_context(request: Request):
     return {"system_name": cfg.system_name}
 
-@app.get("/")
-def root(request: Request):
+# Clothes crud
+@app.get("/clothes", response_model=m.Clothes)
+def create_item(data: m.ClothesCreate, session: m.SessionDep):
+    item = m.Clothes.model_validate(data)
+    session.add(item)
+    session.commit()
+    session.refresh(item)
+
+@app.get("/clothes", response_model=list[m.Clothes])
+def list_items(session: db.SessionDep, status: m.Status | None = None, category: str | None = None):
+    q = select(m.Clothes)
+    if status:
+        q = q.where(m.Clothes.status == status)
+    if category:
+        q = q.where(m.Clothes.category == category)
+    return session.exec(q).all()
+
+@app.patch("/clothes/{item_id}")
+def update_item(item_id: int, data: m.ClothesUpdate, session: db.SessionDep):
+    item = session.get(m.Clothes, item_id)
+    if not item: 
+        raise HTTPException(404, "Not Found")
+    item.sqlmodel_update(data.model_dump(exclude_unset=True))
+    session.add(item)
+    session.commit()
+    session.refresh(item)
+    return item
+
+def delete_item(item_id: int, session: db.SessionDep):
+    item = session.get(m.Clothes, item_id)
+    if not item:
+        raise HTTPException(404, "Not Found")
+    session.delete(item)
+    session.commit()
     return {"ok": True}
+
+@app.post("/wear")
+def wear(item_ids: list[int], session: db.SessionDep)
