@@ -1,3 +1,9 @@
+from dotenv import load_dotenv, find_dotenv
+import config as cfg
+# Developer mode (allows env variables in desktop)
+if cfg.develop == True:
+    load_dotenv(find_dotenv(), override=False)
+
 from fastapi import FastAPI, Cookie, HTTPException, Query, Depends, status, Request, Header, Form, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -11,7 +17,6 @@ from pathlib import Path
 
 import database as db
 import model as m
-import config as cfg
 
 # fastapi dev --host 0.0.0.0  --port 8002 app/main.py
 # Start server: uvicorn main:app --reload
