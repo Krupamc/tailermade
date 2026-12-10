@@ -6,9 +6,11 @@ from datetime import datetime
 import config as cfg
 
 class ClothesBase(SQLModel):
-    type: str = Field(index=True)
+    category: str = Field(index=True)
+    type: str | None = None
     name: str | None = None
     color: str | None = None
+    
 
 class Clothes(ClothesBase, table=True):
     id: int | None = Field(default=None, primary_key=True)

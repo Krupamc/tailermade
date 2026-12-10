@@ -1,0 +1,10 @@
+# models
+items: id, name, category (top, bottom, outerwear), type, colors, pattern, material, warmth (1–5), waterproof, formality (1–5), photo_path, status, last_worn, wear_count
+status: clean, worn, in_wash, drying, unavailable. Laundry state is just this field. outfits: id, date, weather_snapshot (JSON), occasion, rationale, created_by (ai or me) 
+outfit_items: outfit_id, item_id
+wear_log: id, item_id, outfit_id, worn_at.
+laundry_events: item_id, state_from, state_to, timestamp
+feedback: outfit_id, rating, notes. use in prompts as style preferences. 
+weather_cache: timestamp, source, raw JSON, normalized fields
+
+maybe next.js or scektkit frontend

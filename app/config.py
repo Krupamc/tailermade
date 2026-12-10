@@ -5,6 +5,9 @@ from pathlib import Path
 
 load_dotenv(find_dotenv(usecwd=True), override=False)
 
+def bool(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
 def get_required(name: str):
     value = os.getenv(name)
 
@@ -17,7 +20,7 @@ def get_required(name: str):
 system_name = os.getenv("SYSTEM_NAME", "KrupamC")
 system_name + "'s TailerMade!"
 
-develop = os.getenv("DEVELOP", False)
+develop = bool("DEVELOP")
 
 # DB:
 postgres_db = os.getenv("POSTGRES_DB", "mesonet")
