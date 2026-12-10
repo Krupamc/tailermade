@@ -11,8 +11,8 @@ if cfg.develop == True:
     engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
 
 #Postgres through docker
-# else:
-#     engine = create_engine(cfg.database_url, pool_pre_ping=True)
+else:
+    engine = create_engine(cfg.database_url, pool_pre_ping=True)
 
 def create_db_table():
     SQLModel.metadata.create_all(engine)
