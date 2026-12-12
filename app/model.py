@@ -23,7 +23,6 @@ class ClothesBase(SQLModel):
     type: str | None = None
     name: str | None = None
     color: str | None = None
-    
     pattern: str | None = None
     material: str | None = None
     warmth: int | None = Field(default=None, ge=1, le=5) # Range 1-5
@@ -48,10 +47,15 @@ class ClothesUpdate(ClothesBase):
     type: str | None = None
     name: str | None = None
     color: str | None = None
-
     pattern: str | None = None
     material: str | None = None
-    warmth: int | None = Field(default=None, ge=1)
+    warmth: int | None = Field(default=None, ge=1, le=5)
+    formality: int | None = Field(default=None, ge=1, le=5)
+    waterproof: bool | None = None
+    seasons: str | None = None
+    photo_path: str | None = None
+    max_wears_before_wash: int | None = None
+    status: Status | None = None
 
 class WearLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)

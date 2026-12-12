@@ -22,6 +22,12 @@ system_name + "'s TailerMade!"
 
 develop = bool("DEVELOP")
 
+# Weather
+lat = os.getenv("LAT", "")
+long = os.getenv("LONG", "")
+nws_user_agent = os.getenv("NWS_USER_AGENT", "")
+station_url = os.getenv("STATION_URL")
+
 # DB:
 postgres_db = os.getenv("POSTGRES_DB", "mesonet")
 postgres_user = os.getenv("POSTGRES_USER", "mesonet")

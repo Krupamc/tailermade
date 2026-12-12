@@ -3,7 +3,7 @@ import config as cfg
 # Developer mode (allows env variables in desktop)
 if cfg.develop == True:
     load_dotenv(find_dotenv(), override=False)
-
+from datetime import datetime, timezone
 from fastapi import FastAPI, Cookie, HTTPException, Query, Depends, status, Request, Header, Form, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -17,6 +17,8 @@ from pathlib import Path
 
 import database as db
 import model as m
+from model import Clothes, ClothesCreate, ClothesUpdate, Status, WearLog
+from database import SessionDep
 
 # fastapi dev --host 0.0.0.0  --port 8002 app/main.py
 # Start server: uvicorn main:app --reload
@@ -40,25 +42,26 @@ def template_context(request: Request):
     return {"system_name": cfg.system_name}
 
 # Clothes crud
-@app.get("/clothes", response_model=m.Clothes)
-def create_item(data: m.ClothesCreate, session: m.SessionDep):
-    item = m.Clothes.model_validate(data)
+@app.post("/clothes", response_model=Clothes)
+def create_item(data: ClothesCreate, session: SessionDep):
+    item = Clothes.model_validate(data)
     session.add(item)
     session.commit()
     session.refresh(item)
+    return item
 
-@app.get("/clothes", response_model=list[m.Clothes])
-def list_items(session: db.SessionDep, status: m.Status | None = None, category: str | None = None):
-    q = select(m.Clothes)
+@app.get("/clothes", response_model=list[Clothes])
+def list_items(session: SessionDep, status: Status | None = None, category: str | None = None):
+    q = select(Clothes)
     if status:
-        q = q.where(m.Clothes.status == status)
+        q = q.where(Clothes.status == status)
     if category:
-        q = q.where(m.Clothes.category == category)
+        q = q.where(Clothes.category == category)
     return session.exec(q).all()
 
 @app.patch("/clothes/{item_id}")
-def update_item(item_id: int, data: m.ClothesUpdate, session: db.SessionDep):
-    item = session.get(m.Clothes, item_id)
+def update_item(item_id: int, data: ClothesUpdate, session: SessionDep):
+    item = session.get(Clothes, item_id)
     if not item: 
         raise HTTPException(404, "Not Found")
     item.sqlmodel_update(data.model_dump(exclude_unset=True))
@@ -67,8 +70,9 @@ def update_item(item_id: int, data: m.ClothesUpdate, session: db.SessionDep):
     session.refresh(item)
     return item
 
-def delete_item(item_id: int, session: db.SessionDep):
-    item = session.get(m.Clothes, item_id)
+@app.delete("/clothes/{item_id}")
+def delete_item(item_id: int, session: SessionDep):
+    item = session.get(Clothes, item_id)
     if not item:
         raise HTTPException(404, "Not Found")
     session.delete(item)
@@ -76,4 +80,47 @@ def delete_item(item_id: int, session: db.SessionDep):
     return {"ok": True}
 
 @app.post("/wear")
-def wear(item_ids: list[int], session: db.SessionDep)
+def wear(item_ids: list[int], session: SessionDep):
+    now = datetime.now(timezone.utc)
+    for i in item_ids:
+        item = session.get(Clothes, i)
+        if not item or item.status != Status.clean:
+            raise HTTPException(400, f"Item {i} unavailable")
+        item.wears_since_wash += 1
+        item.wear_count += 1
+        item.last_worn = now
+        # Reusable items (jackets) are clean until limit
+        if item.wears_since_wash >= item.max_wears_before_wash:
+            item.status = Status.worn
+        session.add(item)
+        session.add(WearLog(item_id=i, worn_at=now))
+    session.commit()
+    return {"ok": True}
+
+# Whats in the laundry
+@app.post("/laundry/wash")
+def wash(session: SessionDep):
+    items = session.exec(select(Clothes).where(Clothes.status == Status.worn)).all()
+    for item in items:
+        item.status = Status.in_wash
+        session.add(item)
+    session.commit()
+    return {"moved": len(items)}
+
+@app.post("/laundry/done")
+def done(session: SessionDep):
+    items = session.exec(select(Clothes).where(Clothes.status == Status.in_wash)).all()
+    for item in items:
+        item.status = Status.clean
+        item.wears_since_wash = 0
+        session.add(item)
+    session.commit()
+    return {"moved": len(items)}
+
+# * Weather * 
+_weather_cache = {
+    "expires": 0,
+    "data": None
+}
+
+def 
