@@ -21,6 +21,7 @@ system_name = os.getenv("SYSTEM_NAME", "KrupamC")
 system_name + "'s TailerMade!"
 
 develop = bool("DEVELOP")
+weather_ttl = 60
 
 # Weather
 lat = os.getenv("LAT", "")
@@ -34,6 +35,8 @@ postgres_user = os.getenv("POSTGRES_USER", "mesonet")
 postgres_password = get_required("POSTGRES_PASSWORD")
 postgres_host = os.getenv("POSTGRES_HOST", "db")
 postgres_port = os.getenv("POSTGRES_PORT", 5432)
+
+
 
 database_url = (
     f"postgresql+psycopg://{postgres_user}:"

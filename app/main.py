@@ -15,7 +15,7 @@ from sqlmodel import select
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-import requests, re
+import requests, re, time
 
 import database as db
 import model as m
@@ -123,14 +123,22 @@ def done(session: SessionDep):
     session.commit()
     return {"moved": len(items)}
 
-# * Weather * 
+# * Weather yayayaya * 
 _weather_cache = {
     "expires": 0,
     "data": None
 }
 
 @app.get("/weather")
-def fetch_nws(hours: int = 12) -> dict:
+def weather(refresh: bool = False):
+    try:
+        get_weather(force=refresh)
+
+    except Exception as e:
+        raise HTTPException(502, f"Weather Unavailable: {e}")
+
+@app.get("/nws")
+def fetch_nws(hours: int = 12):
     headers = {"User-Agent": cfg.nws_user_agent, "Accept": "application/geo+json"}
     
     points = requests.get(f"https://api.weather.gov/points/{cfg.lat},{cfg.long}", headers=headers, timeout=15)
@@ -147,7 +155,46 @@ def fetch_nws(hours: int = 12) -> dict:
         rows.append({
             "time": p["startTime"],
             "temp_f": p["temperature"],
-            "precip_pct": (p.get("probabilityOfPrecipitation") or {}.get("value") or 0, )
+            "precip_pct": (p.get("probabilityOfPrecipitation") or {}).get("value") or 0,
+            "wind_mph": max(map(int, wind)) if wind else 0,
+            "humidity": (p.get("relativeHumidity") or {}).get("value"),
+            #"summary": p["shortForecast"],
         })
 
+    temps = [r["temp_f"] for r in rows]
+    return {
+        "source": "nws",
+        "now": rows[0],
+        "high_f": max(temps),
+        "low_f": min(temps),
+        "max_precip_pct": max(r["precip_pct"] for r in rows),
+        "max_wind_mph": max(r["wind_mph"] for r in rows),
+        "hourly": rows,
+    }
+
     return (periods)
+
+def fetch_station() -> dict:
+    if not cfg.station_url:
+        return None
+    try:
+        r = requests.get(cfg.station_url, timeout=10)
+        r.raise_for_status()
+        return r.json()
+    except Exception:
+        return None
+
+def get_weather(force: bool = False):
+    if not force and _weather_cache["data"] and time.time - _weather_cache["expires"] < cfg.weather_ttl:
+        return _weather_cache["data"]
+
+    data = fetch_nws()
+    station = fetch_station()
+
+    if station:
+        # overwrite nws
+        data["now"].update({key: value for key, value in station.items() if key in data["now"] })
+        data["station_override"] = True
+
+    _weather_cache.update(ts=time.time(), data=data)
+    return data
