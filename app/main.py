@@ -123,4 +123,6 @@ _weather_cache = {
     "data": None
 }
 
-def 
+def fetch_nws():
+    try:
+        response = Request.get("")
