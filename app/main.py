@@ -15,6 +15,8 @@ from sqlmodel import select
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import requests, re
+
 import database as db
 import model as m
 from model import Clothes, ClothesCreate, ClothesUpdate, Status, WearLog
@@ -40,6 +42,10 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 # Pass into all templates
 def template_context(request: Request):
     return {"system_name": cfg.system_name}
+
+@app.get("/")
+def root():
+    return {"ok": True}
 
 # Clothes crud
 @app.post("/clothes", response_model=Clothes)
@@ -123,6 +129,25 @@ _weather_cache = {
     "data": None
 }
 
-def fetch_nws():
-    try:
-        response = Request.get("")
+@app.get("/weather")
+def fetch_nws(hours: int = 12) -> dict:
+    headers = {"User-Agent": cfg.nws_user_agent, "Accept": "application/geo+json"}
+    
+    points = requests.get(f"https://api.weather.gov/points/{cfg.lat},{cfg.long}", headers=headers, timeout=15)
+    points.raise_for_status()
+    properties = points.json().get("properties")
+
+    forecast_url = properties["forecastHourly"] #forecastHourly
+    forecast = requests.get(forecast_url, headers=headers, timeout=15)
+    periods = forecast.json().get("properties")["periods"][:hours]
+
+    rows = []
+    for p in periods:
+        wind = re.findall(r"\d+", p["windSpeed"])
+        rows.append({
+            "time": p["startTime"],
+            "temp_f": p["temperature"],
+            "precip_pct": (p.get("probabilityOfPrecipitation") or {}.get("value") or 0, )
+        })
+
+    return (periods)
