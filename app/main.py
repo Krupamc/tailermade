@@ -3,7 +3,8 @@ import config as cfg
 # Developer mode (allows env variables in desktop)
 if cfg.develop == True:
     load_dotenv(find_dotenv(), override=False)
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from openai import OpenAI
 from fastapi import FastAPI, Cookie, HTTPException, Query, Depends, status, Request, Header, Form, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -113,6 +114,7 @@ def wash(session: SessionDep):
     session.commit()
     return {"moved": len(items)}
 
+# reset clothes to clean
 @app.post("/laundry/done")
 def done(session: SessionDep):
     items = session.exec(select(Clothes).where(Clothes.status == Status.in_wash)).all()
@@ -198,3 +200,51 @@ def get_weather(force: bool = False):
 
     _weather_cache.update(ts=time.time(), data=data)
     return data
+
+
+# * HC AI * 
+client = OpenAI(base_url=cfg.hc_base_url, api_key=cfg.hc_api_key)
+REQUIRED = {"top", "bottom", "shoes"}
+
+# warmth levels
+def target_warmth(feels_low_f: float) -> int:
+    if feels_low_f < 25: return 5
+    if feels_low_f < 40: return 4
+    if feels_low_f < 55: return 3
+    if feels_low_f < 70: return 2
+    return 1
+
+def candidates(session: db.Session, weather: dict) -> list[Clothes]:
+    target = target_warmth(weather["low_f"])
+    rainy = weather["max_precip_pct"] >= 40
+    cutoff = datetime.now(timezone.utc) - timedelta(days=cfg.recent_days_block)
+
+    items = session.exec(select(Clothes).where(Clothes.status == Status.clean)).all()
+    out = []
+    for it in items:
+        # If not worn in last 3 days
+        if it.last_worn:
+            lw = it.last_worn if it.last_worn.tzinfo else it.last_worn.replace(tzinfo=timezone.utc)
+            if lw > cutoff:
+                continue
+
+        # if is warm enough
+        if it.category in ("top", "outerwear") and it.warmth:
+            if abs(it.warmth - target) > 1:
+                continue
+
+        # If waterproof in rain
+        if rainy and it.category == "shoes" and not it.waterproof:
+            continue
+
+        out.append(it)
+
+    return out
+
+def compact(it: Clothes) -> dict:
+    return {
+        "id": it.id, "cat": id.category, "type": it.type, "name": it.name,
+        "color": id.color, "pattern": id.pattern, "warmth": id.warmth, 
+        "formality": id.formality, "waterproof": id.waterproof  
+    }
+    

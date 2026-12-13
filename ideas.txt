@@ -8,3 +8,6 @@ feedback: outfit_id, rating, notes. use in prompts as style preferences.
 weather_cache: timestamp, source, raw JSON, normalized fields
 
 maybe next.js or scektkit frontend
+
+pull from google calendar for what is happening
+automatically index clothes

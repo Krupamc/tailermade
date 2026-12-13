@@ -29,6 +29,12 @@ long = os.getenv("LONG", "")
 nws_user_agent = os.getenv("NWS_USER_AGENT", "")
 station_url = os.getenv("STATION_URL")
 
+# HC ai
+hc_api_key = get_required("HC_API_KEY")
+hc_base_url = os.getenv("HC_BASE_URL", "https://ai.hackclub.com/proxy/v1")
+hc_model = get_required("HC_MODEL")
+recent_days_block = os.getenv("RECENT_DAYS_BLOCK")
+
 # DB:
 postgres_db = os.getenv("POSTGRES_DB", "mesonet")
 postgres_user = os.getenv("POSTGRES_USER", "mesonet")
