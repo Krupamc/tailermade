@@ -30,6 +30,7 @@ nws_user_agent = os.getenv("NWS_USER_AGENT", "")
 station_url = os.getenv("STATION_URL")
 
 # HC ai
+custom_prompt = os.getenv("CUSTOM_PROMPT", "")
 hc_api_key = get_required("HC_API_KEY")
 hc_base_url = os.getenv("HC_BASE_URL", "https://ai.hackclub.com/proxy/v1")
 hc_model = get_required("HC_MODEL")

@@ -16,7 +16,7 @@ from sqlmodel import select
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-import requests, re, time
+import requests, re, time, json
 
 import database as db
 import model as m
@@ -241,10 +241,39 @@ def candidates(session: db.Session, weather: dict) -> list[Clothes]:
 
     return out
 
+# Data in 1 dict
 def compact(it: Clothes) -> dict:
     return {
         "id": it.id, "cat": id.category, "type": it.type, "name": it.name,
         "color": id.color, "pattern": id.pattern, "warmth": id.warmth, 
         "formality": id.formality, "waterproof": id.waterproof  
     }
+
+# Yap tap yap
+def build_prompt(items, weather, occasion):
+    now = weather[now]
+    w = {
+        "now_f": now["temp_f"], "high_f": weather["high_f"], "low_f": weather["low_f"],
+        "rain_chance_pct": weather["max_precip_pct"], "max_wind_mph": weather["max_wind_mph"], "summary": now["summary"]
+    }
+    # omg you have no clue how long this took
+    return f"""
+    You are a personal stylist. Build 3 different outfits using ONLY the items below. {cfg.custom_prompt}.
+
+    Weather (next 12 hours): {json.dumps(w)}
+    Occasion: {occasion}
+
+    Rules:
+    - Each outfit needs at least one top, one bottom, and one pair of shoes. Add outerwear or accesories if weather needs it.
+    - Use the exact item "id" values as given. NEVER invent items
+    - If the temperature spread is more than 15F, include a removeable layer.
+    - Colors and pattenrs much work together. Match formality with the occasion.
+    - Keep rational to one sentence
+
+    Closet: {json.dumps([compact(i) for i in items])}
+
+    Respond with JSON only, no other text in this shape:
+    {{"outfits":[{{"item_ids":[1,2,3],"rationale":"..."}}]}}
+    """
+
     
