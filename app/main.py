@@ -276,4 +276,15 @@ def build_prompt(items, weather, occasion):
     {{"outfits":[{{"item_ids":[1,2,3],"rationale":"..."}}]}}
     """
 
+def parse_json(text: str) -> dict:
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    start, end = text.find("{"), text.find("}")
+    if start == -1 or end == -1:
+        raise ValueError("AI response not in JSON")
+    return json.loads(text[start:end + 1])
+
+def validate(data: dict, items: list[Clothes]) -> list[dict]:
+    by_id {o}
+
+
     
