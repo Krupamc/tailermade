@@ -54,8 +54,21 @@
                 {{ system_name }}
             {% endif %}
         </title>
+
+        <main class="container">
+            <h1>{{ system_name }}</h1>
+
+            <article>
+                {% if w %}
+                    <b>{{ w.now.temp_f}}°F</b> now | {{ w.now.summary }}<br>
+                    Today {{ w.low_f}}-{{ w.high_f}}°F | rain {{ w.max_precip_pct}}% | wind {{ w.max_wind_mph}} mph
+                {% else %}
+                    Weather Unavailable
+                {% endif %}
+            </article>
+        </main>
         
-        
+
 
         <!-- Where the other files input -->
         <div>
@@ -74,5 +87,6 @@
                 <span>View source on GitHub</span>
             </a>
         </footer>
+
     </body>
 </html>
