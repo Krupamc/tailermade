@@ -22,7 +22,7 @@ system_name += "'s TailerMade!"
 
 develop = bool("DEVELOP")
 weather_ttl = 60
-
+nn
 # Weather
 lat = os.getenv("LAT", "")
 long = os.getenv("LONG", "")

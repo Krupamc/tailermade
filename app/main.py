@@ -40,13 +40,12 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
 # Pass into all templates
 def template_context(request: Request):
     return {"system_name": cfg.system_name}
-
-@app.get("/")
-def root():
-    return {"ok": True}
 
 # Clothes crud
 @app.post("/clothes", response_model=Clothes)
@@ -335,6 +334,7 @@ def suggest(session: Session, weather: dict, occasion: str = "everyday") -> list
             continue
     raise ValueError("AI gave no good outifts")
 
+# GET ai input
 @app.get("/outfits/suggest")
 def outfits_suggest(session: SessionDep, occasion: str = "everyday"):
     try:
@@ -342,13 +342,38 @@ def outfits_suggest(session: SessionDep, occasion: str = "everyday"):
     except ValueError as e:
         raise HTTPException(400, str(e))
 
-@app.post("/outfits/choose")
-def outfits_choose(item_ids: list[int], session: SessionDep, rationale: str | None = None, occasion: str | None = None):
-    outfit = m.Outfit(occasion=occasion, rationale=rationale, weather_json=json.dumps(get_weather()["now"]))
+# Choose the outgits
+def create_outfit(session, item_ids, rational=None, occasion=None):
+    outfit = m.Outfit(occasion=occasion, rationale=rational, weather_json=json.dumps(get_weather()["now"]))
     session.add(outfit)
     session.flush()
     for i in item_ids:
         session.add(m.OutfitItem(outfit_id=outfit.id, item_id=i))
     apply_wear(session, item_ids, outfit.id)
     session.commit()
-    return {"outfit_id": outfit.id}
+    return outfit
+
+@app.post("/outfits/choose")
+def outfits_choose(item_ids: list[int], session: SessionDep, rationale: str | None = None, occasion: str | None = None):
+    return {"outfit_id": create_outfit(session, item_ids, rationale, occasion).id}
+
+# * UI *
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request, session: SessionDep):
+    items = session.exec(select(Clothes).order_by(Clothes.category, Clothes.name)).all()
+    try:
+        w = get_weather()
+    except Exception:
+        wx = None
+    counts = Counter(i.status.value for i in items)
+    return templates.TemplateResponse(request, "index.html", {"items": items, "w": w, "counts": counts})
+
+@app.get("/suggest", response_class=HTMLResponse)
+def suggest(request: Request, session: SessionDep, occasion: str = "everyday"):
+    try:
+        outfits = suggest(session, get_weather(), occasion)
+        error = None
+    except Exception as e:
+        outfits, error = [], str(e)
+    return templates.TemplateResponse(request, "outfits.html",
+        {"outfits": outfits, "error": error, "occasion": occasion})
