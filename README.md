@@ -4,8 +4,16 @@ AI fashion system generates outfits for you based on the weather and the occasio
 ---
 
 
-## This is a whole other level of laziness bud...
+## This is a whole other level of laziness bud...why
 Hey, hey, I get it. But what if it is not laziness, but an inability? Being a coder and good at fashion are NOT correlated, and if I come to school in blue sweatpants again, people will have my head. You always hear about Steve Jobs turtle neck and how it freed up brain space for him to work. What if we did that but for normal people? This is TailerMade, a AI fashion system that you put your clothes into and it will generate outfits for you and keep track of what you have worn and what needs to be washed.
+
+## How:
+- Uses ai.hackclub.com models
+- FastAPI
+- Requests
+- HTMX
+- CSS
+- etc
 
 ## Features:
 - Gathers National Weather Station weather forecasts for the given coordinates and caches it
