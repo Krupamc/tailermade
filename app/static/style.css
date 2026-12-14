@@ -35,9 +35,10 @@ h2 {
 
 article {
     background: var(--card);
-    border: 1px solid var(--accent);
+    border: 3px solid var(--accent);
     padding: 1rem;
     margin: 0 0 1rem;
+    border-radius: 16px;
 }
 
 article ul { 
@@ -149,7 +150,7 @@ small {
 
 .site_footer_link {
     display: inline-flex;
-    background-color: var(--button-color);
+    background-color: var(--card);
     align-items: center;
     gap: 8px;
     color: #111;
@@ -161,7 +162,7 @@ small {
 }
 
 .site_footer_link:hover {
-    background-color: var(--button-color-hover);
+    background-color: var(--accent);
     color: var(--button-text-hover);
     transform: translateY(-1px);
 }

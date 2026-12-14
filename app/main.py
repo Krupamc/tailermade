@@ -226,15 +226,13 @@ def candidates(session: db.Session, weather: dict) -> list[Clothes]:
 
     items = session.exec(select(Clothes).where(Clothes.status == Status.clean)).all()
     def keep(it, strict):
-        if it.last_worn and it.category not in NO_WASH:
+        if strict and it.last_worn and it.category not in NO_WASH:
             lw = it.last_worn if it.last_worn.tzinfo else it.last_worn.replace(tzinfo=timezone.utc)
             if lw > cutoff:
                 return False
-        # if warm enough
         if it.category in ("top", "outerwear") and it.warmth:
             if abs(it.warmth - target) > (1 if strict else 2):
                 return False
-        # if waterproof in rain
         if strict and rainy and it.category == "shoes" and not it.waterproof:
             return False
         return True

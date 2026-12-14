@@ -87,11 +87,12 @@
 
             <!-- Laundry Stats-->
             <h2>Laundry</h2>
+            <h3>(Refresh to see new stats)</h3>
             <p>Clean {{ counts.get('clean', 0) }} | Worn {{ counts.get('worn', 0)}} | In wash {{ counts.get('in_wash', 0) }} </p>
             I will get my washer and dryer hooked up to do this automatically later (they are already in Home Assistant)
             <div class="grid">
                 <button hx-post="/laundry/wash" hx-swap="none" hx-on::after-request="location.reload()">Worn -> In Wash</button>
-                <button hx-post="/laundry/done" hx-swap="none" hx-on:;after-request="location.reload()">Wash done -> Clean</button>
+                <button hx-post="/laundry/done" hx-swap="none" hx-on::after-request="location.reload()">Wash done -> Clean</button>
             </div>
 
             <!-- Closet-->
