@@ -1,5 +1,6 @@
 # TailerMade (WIP)
 AI fashion system generates outfits for you based on the weather and the occasion as well as keeping track of how many times an item has been used, when it needs to be washed, and more!
+<img width="738" height="1007" alt="image" src="https://github.com/user-attachments/assets/64b8ec11-7075-4dd2-a5b7-a1c4698ec3f0" />
 
 ---
 
