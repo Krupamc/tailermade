@@ -385,3 +385,7 @@ def choose(session: SessionDep, item_ids: str = Form(), rationale: str = Form(),
     ids = [int(x) for x in item_ids.split(",")]
     create_outfit(session, ids, rationale, occasion)
     return HTMLResponse("<article><b>Logged.</b> Those items are now marked worn. Refresh the page.</article>")
+
+@app.get("/debug/db")
+def debug_db():
+    return {"url": str(db.engine.url), "cwd": str(Path.cwd())}
