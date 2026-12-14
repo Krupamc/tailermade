@@ -1,19 +1,25 @@
-{% extends "index.html" %}
-{% block content %}
-<article>
-    {% if error %}
-        <b>Could not build outfits: </b> {{ error }}
-    {% endif %}
+{% if error %}
+<article><b>Could not build outfits:</b> {{ error }}</article>
+{% endif %}
 
-    {% for o in outfits %}
+{% for o in outfits %}
+<article>
     <ul>
         {% for it in o["items"] %}
-            <li>{{ it.name or it.type }} ({{ it.color }}, {{ it.cat }})</li>
+        <li>
+            {{ it.name or it.type }} ({{ it.color }}, {{ it.cat }})
+            {% if it.photo_path %}
+            <br><img src="{{ url_for('static', path='clothes/' ~ it.photo_path) }}" alt="" width="80">
+            {% endif %}
+        </li>
         {% endfor %}
     </ul>
-    <p><i>{{ o.rational }}</i></p>
-    <form hx-post="/choose" hx-target="closest article" hx-swap="outer-html"
+    <p><i>{{ o.rationale }}</i></p>
+    <form hx-post="/choose" hx-target="#outfits" hx-swap="innerHTML">
+        <input type="hidden" name="item_ids" value="{{ o.item_ids | join(',') }}">
+        <input type="hidden" name="rationale" value="{{ o.rationale }}">
+        <input type="hidden" name="occasion" value="{{ occasion }}">
+        <button>Wear this</button>
+    </form>
 </article>
-
-
-{% endblock %}
+{% endfor %}

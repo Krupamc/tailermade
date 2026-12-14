@@ -2,7 +2,7 @@
 :root {
     --bg: #6C534E;
     --card: #DBB3B1;
-    --text: #fffff;
+    --text: #fff;
     --muted: #C89FA3;
     --accent: #A67F8E;
     --border: #2C1A1D;
@@ -43,6 +43,88 @@ article {
 article ul { 
     margin: 0 0 0.5rem; 
     padding-left: 1.2rem;
+}
+
+button, select {
+    font: inherit;
+    padding: 0.55rem 0.9rem;
+    border-radius: 8px;
+    border: 3px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+}
+
+button {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+button:hover { 
+    background: var(--accent-dark); 
+    transform: translateY(-3px)
+}
+
+form { 
+    display: flex; 
+    gap: 0.5rem; 
+    align-items: center; 
+    flex-wrap: wrap; 
+    margin-bottom: 1rem; 
+}
+article form { 
+    margin: 0;
+}
+
+.grid { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 0.5rem; 
+}
+.grid button { 
+    width: 100%; 
+}
+
+table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    background: var(--card);
+    border: 1px solid var(--border); 
+    border-radius: var(--radius); 
+    overflow: hidden; 
+}
+
+th, td { 
+    text-align: left; 
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--border); 
+}
+th { 
+    font-size: 0.8rem; 
+    text-transform: uppercase; 
+    color: var(--muted); 
+}
+tr:last-child td { 
+    border-bottom: none; 
+}
+
+small { 
+    color: var(--muted)
+}
+
+/* HTMx loading indication */
+.htmx-indicator {
+    opacity: 0;
+    transition: opacity 150ms;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+    opacity: 1;
+}
+
+@media (max-width: 480px) {
+  .grid { grid-template-columns: 1fr; }
 }
 
 /* Footer */

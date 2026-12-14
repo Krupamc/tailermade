@@ -364,20 +364,21 @@ def home(request: Request, session: SessionDep):
     try:
         w = get_weather()
     except Exception:
-        wx = None
+        w = None
     counts = Counter(i.status.value for i in items)
+    print(counts)
     return templates.TemplateResponse(request, "index.html", {"items": items, "w": w, "counts": counts})
 
 @app.get("/suggest", response_class=HTMLResponse)
-def suggest(request: Request, session: SessionDep, occasion: str = "everyday"):
+def suggest_page(request: Request, session: SessionDep, occasion: str = "everyday"):
     try:
-        outfits = outfits_suggest(session, get_weather(), occasion)
-        error = None
+        outfits, error = suggest(session, get_weather(), occasion), None
+    except HTTPException as e:
+        outfits, error = [], str(e.detail)
     except Exception as e:
         outfits, error = [], str(e)
     return templates.TemplateResponse(request, "outfits.html",
         {"outfits": outfits, "error": error, "occasion": occasion})
-
 @app.post("/choose", response_class=HTMLResponse)
 def choose(session: SessionDep, item_ids: str = Form(), rationale: str = Form(), occasion: str = Form("everyday")):
     ids = [int(x) for x in item_ids.split(",")]
