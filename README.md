@@ -15,6 +15,13 @@ Hey, hey, I get it. But what if it is not laziness, but an inability? Being a co
 - AI creates 3 outfits based on this list and weather.
 - User chooses one outfit and is marked as being used in the system
 
+<img width="1156" height="1212" alt="Screenshot 2026-12-13 223001" src="https://github.com/user-attachments/assets/541dc5b8-c46d-4293-a684-afbcc972efb9" />
+<img width="1060" height="1175" alt="Screenshot 2026-12-13 230101" src="https://github.com/user-attachments/assets/b63391ca-5fbb-4161-8a47-50f862d17d8e" />
+<img width="1047" height="1132" alt="Screenshot 2026-12-13 230112" src="https://github.com/user-attachments/assets/4a8a9c39-ccdd-46c7-a8ee-2fad8ec9e3fe" />
+<img width="1057" height="1142" alt="Screenshot 2026-12-13 230120" src="https://github.com/user-attachments/assets/94470460-3071-4624-b4d4-1be6015cf899" />
+
+
+
 ## Installation:
 - Download/Clone the repository (if in Linux "git clone https://github.com/Krupamc/portfolio_website") 
 - Rename `example.env` to `.env` and fill out the variables.
