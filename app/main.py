@@ -12,10 +12,10 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from typing import Annotated
-from sqlmodel import select
+from sqlmodel import select, Session
 from contextlib import asynccontextmanager
 from pathlib import Path
-
+from collections import Counter
 import requests, re, time, json
 
 import database as db
@@ -86,8 +86,7 @@ def delete_item(item_id: int, session: SessionDep):
     session.commit()
     return {"ok": True}
 
-@app.post("/wear")
-def wear(item_ids: list[int], session: SessionDep):
+def apply_wear(session, item_ids, outfit_id=None):
     now = datetime.now(timezone.utc)
     for i in item_ids:
         item = session.get(Clothes, i)
@@ -96,11 +95,15 @@ def wear(item_ids: list[int], session: SessionDep):
         item.wears_since_wash += 1
         item.wear_count += 1
         item.last_worn = now
-        # Reusable items (jackets) are clean until limit
         if item.wears_since_wash >= item.max_wears_before_wash:
             item.status = Status.worn
         session.add(item)
-        session.add(WearLog(item_id=i, worn_at=now))
+        session.add(WearLog(item_id=i, outfit_id=outfit_id, worn_at=now))
+
+
+@app.post("/wear")
+def wear(item_ids: list[int], session: SessionDep):
+    apply_wear(session, item_ids)
     session.commit()
     return {"ok": True}
 
@@ -134,7 +137,7 @@ _weather_cache = {
 @app.get("/weather")
 def weather(refresh: bool = False):
     try:
-        get_weather(force=refresh)
+        return get_weather(force=refresh)
 
     except Exception as e:
         raise HTTPException(502, f"Weather Unavailable: {e}")
@@ -160,7 +163,7 @@ def fetch_nws(hours: int = 12):
             "precip_pct": (p.get("probabilityOfPrecipitation") or {}).get("value") or 0,
             "wind_mph": max(map(int, wind)) if wind else 0,
             "humidity": (p.get("relativeHumidity") or {}).get("value"),
-            #"summary": p["shortForecast"],
+            "summary": p["shortForecast"],
         })
 
     temps = [r["temp_f"] for r in rows]
@@ -174,7 +177,6 @@ def fetch_nws(hours: int = 12):
         "hourly": rows,
     }
 
-    return (periods)
 
 def fetch_station() -> dict:
     if not cfg.station_url:
@@ -187,7 +189,7 @@ def fetch_station() -> dict:
         return None
 
 def get_weather(force: bool = False):
-    if not force and _weather_cache["data"] and time.time - _weather_cache["expires"] < cfg.weather_ttl:
+    if not force and _weather_cache["data"] and time.time() - _weather_cache["expires"] < cfg.weather_ttl:
         return _weather_cache["data"]
 
     data = fetch_nws()
@@ -198,7 +200,7 @@ def get_weather(force: bool = False):
         data["now"].update({key: value for key, value in station.items() if key in data["now"] })
         data["station_override"] = True
 
-    _weather_cache.update(ts=time.time(), data=data)
+    _weather_cache.update(expires=time.time(), data=data)
     return data
 
 
@@ -220,38 +222,38 @@ def candidates(session: db.Session, weather: dict) -> list[Clothes]:
     cutoff = datetime.now(timezone.utc) - timedelta(days=cfg.recent_days_block)
 
     items = session.exec(select(Clothes).where(Clothes.status == Status.clean)).all()
-    out = []
-    for it in items:
-        # If not worn in last 3 days
+    def keep(it, strict):
         if it.last_worn:
+            # if not worn
             lw = it.last_worn if it.last_worn.tzinfo else it.last_worn.replace(tzinfo=timezone.utc)
             if lw > cutoff:
-                continue
-
-        # if is warm enough
+                return False
+        # if warm enough
         if it.category in ("top", "outerwear") and it.warmth:
-            if abs(it.warmth - target) > 1:
-                continue
+            if abs(it.warmth - target) > (1 if strict else 2):
+                return False
+        # if waterproof in rain
+        if strict and rainy and it.category == "shoes" and not it.waterproof:
+            return False
+        return True
 
-        # If waterproof in rain
-        if rainy and it.category == "shoes" and not it.waterproof:
-            continue
-
-        out.append(it)
-
+    out = [i for i in items if keep(i, True)]
+    # relax when a category is empty
+    for cat in REQUIRED - {i.category for i in out}:
+        out += [i for i in items if i.category == cat and keep(i, False)]
     return out
 
 # Data in 1 dict
 def compact(it: Clothes) -> dict:
     return {
-        "id": it.id, "cat": id.category, "type": it.type, "name": it.name,
-        "color": id.color, "pattern": id.pattern, "warmth": id.warmth, 
-        "formality": id.formality, "waterproof": id.waterproof  
+        "id": it.id, "cat": it.category, "type": it.type, "name": it.name,
+        "color": it.color, "pattern": it.pattern, "warmth": it.warmth, 
+        "formality": it.formality, "waterproof": it.waterproof  
     }
 
 # Yap tap yap
 def build_prompt(items, weather, occasion):
-    now = weather[now]
+    now = weather["now"]
     w = {
         "now_f": now["temp_f"], "high_f": weather["high_f"], "low_f": weather["low_f"],
         "rain_chance_pct": weather["max_precip_pct"], "max_wind_mph": weather["max_wind_mph"], "summary": now["summary"]
@@ -267,7 +269,7 @@ def build_prompt(items, weather, occasion):
     - Each outfit needs at least one top, one bottom, and one pair of shoes. Add outerwear or accesories if weather needs it.
     - Use the exact item "id" values as given. NEVER invent items
     - If the temperature spread is more than 15F, include a removeable layer.
-    - Colors and pattenrs much work together. Match formality with the occasion.
+    - Colors and patterns must work together. Match formality with the occasion.
     - Keep rational to one sentence
 
     Closet: {json.dumps([compact(i) for i in items])}
@@ -276,15 +278,70 @@ def build_prompt(items, weather, occasion):
     {{"outfits":[{{"item_ids":[1,2,3],"rationale":"..."}}]}}
     """
 
+# remove thinking
 def parse_json(text: str) -> dict:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
-    start, end = text.find("{"), text.find("}")
+    start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         raise ValueError("AI response not in JSON")
     return json.loads(text[start:end + 1])
 
 def validate(data: dict, items: list[Clothes]) -> list[dict]:
-    by_id {o}
+    by_id = {i.id: i for i in items}
+    good = []
+    for outfit in data.get("outfits", []):
+        ids = outfit.get("item_ids", [])
+        # Make sure ids exist
+        if not ids or any(i not in by_id for i in ids) or len(set(ids)) != len(ids):
+            continue
+        cats = {by_id[i].category for i in ids}
+        if not REQUIRED <= cats:
+            continue
+        # No dupes
+        counts = Counter(by_id[i].category for i in ids)
+        if any(counts[c] != 1 for c in REQUIRED):
+            continue
+        good.append({
+            "item_ids": ids,
+            "items": [compact(by_id[i]) for i in ids],
+            "rationale": outfit.get("rationale", ""),
+        })
 
+    return good
 
-    
+# prompt the ai
+def suggest(session: Session, weather: dict, occasion: str = "everyday") -> list[dict]:
+    items = candidates(session, weather)
+    cats = {i.category for i in items}
+    if not REQUIRED <= cats:
+        raise ValueError(f"Not enough clean items. Missing {REQUIRED - cats}")
+
+    prompt = build_prompt(items, weather, occasion)
+    for _ in range(2): 
+        resp = client.chat.completions.create(model=cfg.hc_model, messages=[{"role": "user", "content": prompt}], temperature=0.7)
+
+        try:
+            good = validate(parse_json(resp.choices[0].message.content), items)
+            if good:
+                return good
+        except (ValueError, json.JSONDecodeError):
+            continue
+    raise ValueError("AI gave no good outifts")
+
+@app.get("/outfits/suggest")
+def outfits_suggest(session: SessionDep, occasion: str = "everyday"):
+    try:
+        return suggest(session, get_weather(), occasion)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+@app.post("/outfits/choose")
+def outfits_choose(item_ids: list[int], session: SessionDep, rationale: str | None = None, occasion: str | None = None):
+    outfit = m.Outfit(occasion=occasion, rationale=rationale, weather_json=json.dumps(get_weather()["now"]))
+    session.add(outfit)
+    session.flush()
+    for i in item_ids:
+        session.add(m.OutfitItem(outfit_id=outfit.id, item_id=i))
+    apply_wear(session, item_ids, outfit.id)
+    session.commit()
+    return {"outfit_id": outfit.id}

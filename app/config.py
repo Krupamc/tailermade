@@ -35,6 +35,7 @@ hc_api_key = get_required("HC_API_KEY")
 hc_base_url = os.getenv("HC_BASE_URL", "https://ai.hackclub.com/proxy/v1")
 hc_model = get_required("HC_MODEL")
 recent_days_block = os.getenv("RECENT_DAYS_BLOCK")
+recent_days_block = int(recent_days_block)
 
 # DB:
 postgres_db = os.getenv("POSTGRES_DB", "mesonet")

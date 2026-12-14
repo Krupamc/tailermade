@@ -17,6 +17,17 @@ class Status(str, Enum):
     drying = "drying"
     unavailable = "unavailable"
 
+# Clothes type:
+class Category(str, Enum):
+    top = "top",
+    bottom = "bottom",
+    shoes = "shoes",
+    outerwear = "outerwear"
+
+class ChooseIn(SQLModel):
+    item_ids: list[int]
+    rationale: str | None = None
+    occasion: str | None = None
 
 class ClothesBase(SQLModel):
     category: str = Field(index=True)
