@@ -371,9 +371,15 @@ def home(request: Request, session: SessionDep):
 @app.get("/suggest", response_class=HTMLResponse)
 def suggest(request: Request, session: SessionDep, occasion: str = "everyday"):
     try:
-        outfits = suggest(session, get_weather(), occasion)
+        outfits = outfits_suggest(session, get_weather(), occasion)
         error = None
     except Exception as e:
         outfits, error = [], str(e)
     return templates.TemplateResponse(request, "outfits.html",
         {"outfits": outfits, "error": error, "occasion": occasion})
+
+@app.post("/choose", response_class=HTMLResponse)
+def choose(session: SessionDep, item_ids: str = Form(), rationale: str = Form(), occasion: str = Form("everyday")):
+    ids = [int(x) for x in item_ids.split(",")]
+    create_outfit(session, ids, rationale, occasion)
+    return HTMLResponse("<article><b>Logged.</b> Those items are now marked worn.</article>")
