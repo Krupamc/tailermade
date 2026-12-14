@@ -96,6 +96,9 @@ def apply_wear(session, item_ids, outfit_id=None):
         item.last_worn = now
         if item.wears_since_wash >= item.max_wears_before_wash:
             item.status = Status.worn
+        # Shows and acceries can be worn whenever
+        if item.category not in NO_WASH and item.wears_since_wash >= item.max_wears_before_wash:
+            item.status = Status.worn
         session.add(item)
         session.add(WearLog(item_id=i, outfit_id=outfit_id, worn_at=now))
 
@@ -206,6 +209,7 @@ def get_weather(force: bool = False):
 # * HC AI * 
 client = OpenAI(base_url=cfg.hc_base_url, api_key=cfg.hc_api_key)
 REQUIRED = {"top", "bottom", "shoes"}
+NO_WASH = {"shoes", "accessory"}
 
 # warmth levels
 def target_warmth(feels_low_f: float) -> int:
@@ -222,8 +226,7 @@ def candidates(session: db.Session, weather: dict) -> list[Clothes]:
 
     items = session.exec(select(Clothes).where(Clothes.status == Status.clean)).all()
     def keep(it, strict):
-        if it.last_worn:
-            # if not worn
+        if it.last_worn and it.category not in NO_WASH:
             lw = it.last_worn if it.last_worn.tzinfo else it.last_worn.replace(tzinfo=timezone.utc)
             if lw > cutoff:
                 return False
@@ -383,4 +386,4 @@ def suggest_page(request: Request, session: SessionDep, occasion: str = "everyda
 def choose(session: SessionDep, item_ids: str = Form(), rationale: str = Form(), occasion: str = Form("everyday")):
     ids = [int(x) for x in item_ids.split(",")]
     create_outfit(session, ids, rationale, occasion)
-    return HTMLResponse("<article><b>Logged.</b> Those items are now marked worn.</article>")
+    return HTMLResponse("<article><b>Logged.</b> Those items are now marked worn. Refresh the page.</article>")
