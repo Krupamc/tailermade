@@ -18,7 +18,7 @@ def get_required(name: str):
 
 # System Name:
 system_name = os.getenv("SYSTEM_NAME", "KrupamC")
-system_name + "'s TailerMade!"
+system_name += "'s TailerMade!"
 
 develop = bool("DEVELOP")
 weather_ttl = 60

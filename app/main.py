@@ -4,7 +4,7 @@ import config as cfg
 if cfg.develop == True:
     load_dotenv(find_dotenv(), override=False)
 from datetime import datetime, timezone, timedelta
-from openai import OpenAI
+from openai import OpenAI, BadRequestError
 from fastapi import FastAPI, Cookie, HTTPException, Query, Depends, status, Request, Header, Form, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -266,7 +266,7 @@ def build_prompt(items, weather, occasion):
     Occasion: {occasion}
 
     Rules:
-    - Each outfit needs at least one top, one bottom, and one pair of shoes. Add outerwear or accesories if weather needs it.
+    - Each outfit needs exactly one top, one bottom, and one pair of shoes. Add outerwear or accesories if weather needs it.
     - Use the exact item "id" values as given. NEVER invent items
     - If the temperature spread is more than 15F, include a removeable layer.
     - Colors and patterns must work together. Match formality with the occasion.
@@ -318,7 +318,14 @@ def suggest(session: Session, weather: dict, occasion: str = "everyday") -> list
 
     prompt = build_prompt(items, weather, occasion)
     for _ in range(2): 
-        resp = client.chat.completions.create(model=cfg.hc_model, messages=[{"role": "user", "content": prompt}], temperature=0.7)
+        try:
+            resp = client.chat.completions.create(model=cfg.hc_model, messages=[{"role": "user", "content": prompt}], temperature=0.7)
+
+        except BadRequestError as e:
+            print("Mdoel:", repr(cfg.hc_model))
+            print("Prompt Chars:", len(prompt))
+            print("Body:", e.response.text)
+            raise HTTPException(502, f"AI error: {e.response.text}")
 
         try:
             good = validate(parse_json(resp.choices[0].message.content), items)
