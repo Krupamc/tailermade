@@ -58,14 +58,60 @@
         <main class="container">
             <h1>{{ system_name }}</h1>
 
+            <!-- Weather -->
             <article>
                 {% if w %}
-                    <b>{{ w.now.temp_f}}°F</b> now | {{ w.now.summary }}<br>
-                    Today {{ w.low_f}}-{{ w.high_f}}°F | rain {{ w.max_precip_pct}}% | wind {{ w.max_wind_mph}} mph
+                    <b>{{ w.now.temp_f}}°F</b> | {{ w.now.summary }}<br>
+                    <b>Today: </b>{{ w.low_f}}-{{ w.high_f}}°F |
+                    <b>Precipitation: </b> {{ w.max_precip_pct}}% |
+                    <b>Wind: </b> {{ w.max_wind_mph}} mph
                 {% else %}
                     Weather Unavailable
                 {% endif %}
             </article>
+
+            <!-- Get suggestions-->
+            <form hx-get="/suggest" hx-target="#outfits" hx-indicator="#spin">
+                <select name="occasion">
+                    <option>Everyday</option>
+                    <option>School</option>
+                    <option>Casual</option>
+                    <option>Dress Casual</option>
+                    <option>Dressy</option>
+                </select>
+                <button type="submit">Suggest Outfits!</button>
+                <small id="spin" class="htmx-indicator">Thinking...</small>
+            </form>
+
+            <div id="outfits"></div>
+
+            <!-- Laundry Stats-->
+            <h2>Laundry</h2>
+            <p>Clean {{ counts.get('clean', 0) }} | Worn {{ counts.get('worn', 0)}} | In wash {{ counts.get('in_wash', 0) }} </p>
+            I will get my washer and dryer hooked up to do this automatically later (they are already in Home Assistant)
+            <div class="grid">
+                <button hx-post="/laundry/wash" hx-swap="none" hx-on::after-request="location.reload()">Worn -> In Wash</button>
+                <button hx-post="/laundry/done" hx-swap="none" hx-on:;after-request="location.reload()">Wash done -> Clean</button>
+            </div>
+
+            <!-- Closet-->
+            <h2>Closet</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th><th>Category</th><th>Color</th><th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for i in items %}
+                        <tr>
+                            <td>{{ i.name or i.type }}</td><td>{{ i.category }}</td><td>{{ i.color }}</td><td>{{ i.status.value }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
         </main>
         
 

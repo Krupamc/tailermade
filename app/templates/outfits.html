@@ -1,0 +1,19 @@
+{% extends "index.html" %}
+{% block content %}
+<article>
+    {% if error %}
+        <b>Could not build outfits: </b> {{ error }}
+    {% endif %}
+
+    {% for o in outfits %}
+    <ul>
+        {% for it in o["items"] %}
+            <li>{{ it.name or it.type }} ({{ it.color }}, {{ it.cat }})</li>
+        {% endfor %}
+    </ul>
+    <p><i>{{ o.rational }}</i></p>
+    <form hx-post="/choose" hx-target="closest article" hx-swap="outer-html"
+</article>
+
+
+{% endblock %}
